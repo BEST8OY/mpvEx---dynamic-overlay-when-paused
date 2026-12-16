@@ -333,13 +333,26 @@ object PlayerPreferencesScreen : Screen {
               SwitchPreference(
                 value = showDynamicSpeedOverlay,
                 onValueChange = preferences.showDynamicSpeedOverlay::set,
-                title = { Text("Dynamic Speed Overlay") },
+                title = { Text(stringResource(R.string.pref_dynamic_speed_overlay_title)) },
                 summary = { 
                   Text(
-                    "Show advance overlay for speed control during long press and swipe",
+                    stringResource(R.string.pref_dynamic_speed_overlay_summary),
                     color = MaterialTheme.colorScheme.outline,
                   ) 
                 }
+              )
+
+              val dynamicSpeedOverlayWhilePaused by preferences.dynamicSpeedOverlayWhilePaused.collectAsState()
+              SwitchPreference(
+                value = dynamicSpeedOverlayWhilePaused,
+                onValueChange = preferences.dynamicSpeedOverlayWhilePaused::set,
+                title = { Text(stringResource(R.string.pref_dynamic_speed_overlay_paused_title)) },
+                summary = {
+                  Text(
+                    stringResource(R.string.pref_dynamic_speed_overlay_paused_summary),
+                    color = MaterialTheme.colorScheme.outline,
+                  )
+                },
               )
             }
           }

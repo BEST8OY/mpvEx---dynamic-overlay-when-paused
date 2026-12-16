@@ -106,6 +106,7 @@ fun GestureHandler(
   }
   val multipleSpeedGesture by playerPreferences.holdForMultipleSpeed.collectAsState()
   val showDynamicSpeedOverlay by playerPreferences.showDynamicSpeedOverlay.collectAsState()
+  val dynamicSpeedOverlayWhilePaused by playerPreferences.dynamicSpeedOverlayWhilePaused.collectAsState()
   val brightnessGesture by playerPreferences.brightnessGesture.collectAsState()
   val volumeGesture by playerPreferences.volumeGesture.collectAsState()
   val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
@@ -334,6 +335,7 @@ fun GestureHandler(
         brightnessGesture,
         volumeGesture,
         showDynamicSpeedOverlay,
+        dynamicSpeedOverlayWhilePaused,
       ) {
         if ((!brightnessGesture && !volumeGesture && multipleSpeedGesture <= 0f) || areControlsLocked) return@pointerInput
 
@@ -360,6 +362,8 @@ fun GestureHandler(
           // Original speed for long press
           var originalSpeed = playbackSpeed ?: 1f
           val wasPausedBeforeLongPress = paused
+          val shouldTemporarilyResumePlayback =
+            wasPausedBeforeLongPress == true && showDynamicSpeedOverlay && dynamicSpeedOverlayWhilePaused
 
           // Track long press separately
           var longPressTriggered = false
@@ -368,7 +372,7 @@ fun GestureHandler(
             delay(longPressDelay)
             if (
               !longPressTriggered &&
-              (wasPausedBeforeLongPress == false || (wasPausedBeforeLongPress == true && showDynamicSpeedOverlay))
+              (wasPausedBeforeLongPress == false || shouldTemporarilyResumePlayback)
             ) {
               val distance = sqrt(
                 (down.position.x - startPosition.x) * (down.position.x - startPosition.x) +
@@ -392,7 +396,7 @@ fun GestureHandler(
                   MPVLib.setPropertyFloat("speed", intermediateSpeed)
                   if (i < steps) delay(stepDelay)
                 }
-                if (wasPausedBeforeLongPress == true) {
+                if (shouldTemporarilyResumePlayback) {
                   MPVLib.setPropertyBoolean("pause", false)
                 }
 
@@ -617,7 +621,7 @@ fun GestureHandler(
             isLongPressing = false
             isDynamicSpeedControlActive = false
             hasSwipedEnough = false
-            if (wasPausedBeforeLongPress == true) {
+            if (shouldTemporarilyResumePlayback) {
               MPVLib.setPropertyBoolean("pause", true)
             }
             // Ramp speed back down incrementally to avoid audio filter stutter
