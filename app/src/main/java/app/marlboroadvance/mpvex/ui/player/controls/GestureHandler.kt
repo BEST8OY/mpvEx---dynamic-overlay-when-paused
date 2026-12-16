@@ -328,7 +328,13 @@ fun GestureHandler(
           } while (event.changes.any { it.pressed })
         }
       }
-      .pointerInput(areControlsLocked, multipleSpeedGesture, brightnessGesture, volumeGesture) {
+      .pointerInput(
+        areControlsLocked,
+        multipleSpeedGesture,
+        brightnessGesture,
+        volumeGesture,
+        showDynamicSpeedOverlay,
+      ) {
         if ((!brightnessGesture && !volumeGesture && multipleSpeedGesture <= 0f) || areControlsLocked) return@pointerInput
 
         awaitEachGesture {
@@ -353,13 +359,17 @@ fun GestureHandler(
 
           // Original speed for long press
           var originalSpeed = playbackSpeed ?: 1f
+          val wasPausedBeforeLongPress = paused
 
           // Track long press separately
           var longPressTriggered = false
           val longPressDelay = 500L
           var longPressJob = coroutineScope.launch {
             delay(longPressDelay)
-            if (!longPressTriggered && paused == false) {
+            if (
+              !longPressTriggered &&
+              (wasPausedBeforeLongPress == false || (wasPausedBeforeLongPress == true && showDynamicSpeedOverlay))
+            ) {
               val distance = sqrt(
                 (down.position.x - startPosition.x) * (down.position.x - startPosition.x) +
                 (down.position.y - startPosition.y) * (down.position.y - startPosition.y)
@@ -381,6 +391,9 @@ fun GestureHandler(
                   val intermediateSpeed = startSpeed + (targetSpeed - startSpeed) * t
                   MPVLib.setPropertyFloat("speed", intermediateSpeed)
                   if (i < steps) delay(stepDelay)
+                }
+                if (wasPausedBeforeLongPress == true) {
+                  MPVLib.setPropertyBoolean("pause", false)
                 }
 
                 if (showDynamicSpeedOverlay) {
@@ -454,7 +467,7 @@ fun GestureHandler(
                   when (gestureType) {
                     "speed_control" -> {
                       if (!showDynamicSpeedOverlay) return@forEach
-                      if (isLongPressing && isDynamicSpeedControlActive && paused == false) {
+                      if (isLongPressing && isDynamicSpeedControlActive) {
                         change.consume()
 
                         val speedPresets = listOf(0.25f, 0.5f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 4.0f)
@@ -604,6 +617,9 @@ fun GestureHandler(
             isLongPressing = false
             isDynamicSpeedControlActive = false
             hasSwipedEnough = false
+            if (wasPausedBeforeLongPress == true) {
+              MPVLib.setPropertyBoolean("pause", true)
+            }
             // Ramp speed back down incrementally to avoid audio filter stutter
             val currentSpeed = MPVLib.getPropertyFloat("speed") ?: multipleSpeedGesture
             val targetSpeed = originalSpeed
