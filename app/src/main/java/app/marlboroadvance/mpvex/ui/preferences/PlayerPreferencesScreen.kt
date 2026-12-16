@@ -346,6 +346,7 @@ object PlayerPreferencesScreen : Screen {
               SwitchPreference(
                 value = dynamicSpeedOverlayWhilePaused,
                 onValueChange = preferences.dynamicSpeedOverlayWhilePaused::set,
+                enabled = showDynamicSpeedOverlay,
                 title = { Text(stringResource(R.string.pref_dynamic_speed_overlay_paused_title)) },
                 summary = {
                   Text(
